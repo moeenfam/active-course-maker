@@ -1,0 +1,32 @@
+{
+  "name": "active-course-maker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Build an interactive coding course from Markdown lessons and puzzles",
+  "repository": "github:moeenfam/active-course-maker",
+  "keywords": ["course", "education", "interactive", "markdown", "code-editor", "static-site"],
+  "files": ["bin", "build", "src", "testing", "example/course", "example/puzzles", "example/course.config.js"],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "active-course-maker": "bin/active-course-maker.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./build": "./build/index.js",
+    "./internal": "./src/internal.js",
+    "./testing": "./testing/index.js"
+  },
+  "scripts": {
+    "example": "node bin/active-course-maker.js dev example",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "node --test \"test/unit/*.test.js\"",
+    "test:browser": "node --test \"test/browser/*.test.js\""
+  },
+  "dependencies": {
+    "vite": "^8.4.6"
+  }
+}
