@@ -2,7 +2,8 @@
 
 Builds an interactive coding course from Markdown lessons and puzzles. The library holds the home page, lessons, code
 editor, quizzes, saved progress and visitor counting. A course adds its content, its colours and a way to check code.
-The result is one HTML file that works on any web host.
+The result is one HTML file that works on any web host, and a page for each chapter if you want search engines to find
+them.
 
 ## Start a course
 
@@ -108,6 +109,7 @@ and are put into the page as they are.
 | `logo` (HTML), `favicon` | SVG for the home page and the browser tab |
 | `title`, `description` | For search engines. `description` may be a function of the course |
 | `share` | `{ url, text, heading }`: what social media and chats show with a link to the course. `url` is its public address, ending in `/`. `active-course-maker picture` draws the picture with Chrome, from the logo, colours, `text` and `heading` (HTML, `home.heading` if left out), and saves it as `public/share.png`. Draw it again after changing any of these, or put your own 1200 × 630 picture there |
+| `pages` | Also makes a normal web page for each chapter, so that search engines can find them, see below. It needs `share` |
 | `home` | `heading` (HTML), `intro(course)` (HTML), `underButtons` (HTML), `sections(course)` (HTML), `sourcesTitle`, `sourcesIntro`, `note({ counted })` (HTML) |
 | `bar` | `brand` and `extra` (HTML) for the bar above a lesson |
 | `texts` | Short texts around the editor. `src/settings.js` lists them |
@@ -118,6 +120,25 @@ and are put into the page as they are.
 | `explain(code)` | HTML that explains an error code of the compiler |
 | `counter` | `{ code, host, path, failure }` counts visits with GoatCounter, only on `host`. `failure` is the name under which it counts a `run` or `check` that throws an error |
 | `security` | What the page may use besides itself, as in a [Content-Security-Policy](https://developer.mozilla.org/docs/Web/HTTP/Guides/CSP): `{ connect: ['https://api.example.com'], script: [], worker: [] }`. To load files from `public/` with `fetch`, add `"'self'"` to `connect` |
+
+## Pages for search engines
+
+A search engine sees a course as one page. With `pages: {}`, `build` also writes a normal page for each chapter to
+`dist/<chapter>/`, with the text and tasks of its lessons but no solutions, and a `sitemap.xml`. The home page links to
+them. Every field is optional:
+
+| Field | Meaning |
+| --- | --- |
+| `search` | `{ chapter: ['Title', 'Description'] }`: what the search results show. Use words that people search for. The title is also the heading of the page. Without it, the title and the summary of the chapter are used |
+| `name` | Stands after each title in the search results, such as `Title \| Name`. A short name for a course with a long one |
+| `intro`, `footer` (HTML) | Shown on each page, above its lessons and at its end |
+| `css` | Extra styles for these pages, which don't use `style.css` but have the colours of `theme` |
+| `facts` | More facts about the course for search engines, as in [schema.org](https://schema.org/Course), such as `{ isAccessibleForFree: true }` |
+
+`highlight` then also runs in the build, so it can't use `document`. The `counter` doesn't count visits to these pages.
+
+Search engines find a new site faster if you give them the address of `sitemap.xml`, for example in
+[Google Search Console](https://search.google.com/search-console).
 
 ## What a check answers
 

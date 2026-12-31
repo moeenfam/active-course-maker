@@ -38,6 +38,8 @@ export default defineCourse({
   name: 'Toy',
   languages: { toy: { file: 'main.toy', label: 'Toy code', comment: '#', indent: 2 } },
   highlight: (code) => esc(code).replace(/^print/gm, '<span class="t-keyword">print</span>'),
+  share: { url: 'https://toy.example/toy/', text: 'A toy' },
+  pages: { search: { download: ['Downloads in Toy', 'How "Toy" gets files.'] }, footer: '<p>The end</p>', css: 'h1 { color: red; }', facts: { isAccessibleForFree: true } },
   project,
   playground: { language: 'toy', starter: 'print play\n' },
   run,

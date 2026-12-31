@@ -17,10 +17,11 @@ const icon = (color) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32
 
 export function defineCourse(settings) {
   for (const needed of ['id', 'name', 'languages', 'check']) if (!settings[needed]) throw new Error(`The course settings need "${needed}"`);
-  const { share, playground, languages } = settings;
+  const { share, playground, languages, pages } = settings;
   if (playground && !settings.run) throw new Error('"playground" needs the setting "run"');
   if (playground && !Object.hasOwn(languages, playground.language)) throw new Error(`"playground" has the language "${playground.language}", which is not one of the "languages"`);
   if (share && !(/^https:\/\/.+\/$/.test(share.url) && share.text)) throw new Error('"share" needs a "text", and a "url" that starts with https:// and ends with /');
+  if (pages && !share) throw new Error('"pages" needs the setting "share", for the address of the course');
   return {
     title: settings.name,
     description: '',
@@ -33,6 +34,7 @@ export function defineCourse(settings) {
     counter: null,
     share: null,
     ...settings,
+    pages: pages ? { name: settings.name, search: {}, intro: '', footer: '', css: '', facts: {}, ...pages } : null,
     storageKey: `${settings.id}-progress`,
     home: { heading: esc(settings.name), intro: () => '', underButtons: '', sections: () => '', sourcesTitle: 'Read more', sourcesIntro: '', note: () => '', ...settings.home },
     bar: { brand: esc(settings.name), extra: '', ...settings.bar },

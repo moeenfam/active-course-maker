@@ -48,7 +48,10 @@ ${course.chapters.map((c) => {
   <ol>${steps.map((s) => `<li><a href="#${s.url}">${mark(store.isDone(s.id))}<span>${esc(s.id.endsWith('/quiz') ? 'Quiz' : s.title)}</span></a></li>`).join('')}</ol>
 </section>`;
   }).join('\n')}
-${home.sections(course)}${course.sources.length ? `<section class="sources" id="sources"><h2>${home.sourcesTitle}</h2>
+${settings.pages ? `<section class="sources" id="read"><h2>Only want to read?</h2>
+<p>Each chapter is also a normal page, without the editor.</p>
+<ul>${course.chapters.map((c) => `<li><a href="${encodeURIComponent(c.slug)}/">${c.number}. ${esc(c.title)}</a></li>`).join('')}</ul></section>
+` : ''}${home.sections(course)}${course.sources.length ? `<section class="sources" id="sources"><h2>${home.sourcesTitle}</h2>
 <p>${home.sourcesIntro}</p>
 <ul>${course.sources.map((r) => `<li>${outside(r.url, r.title)}${r.about ? `<p>${esc(r.about)}</p>` : ''}</li>`).join('')}</ul></section>
 ` : ''}<section class="sources" id="your-progress"><h2>Your progress</h2>

@@ -7,7 +7,8 @@ import { build as viteBuild, createServer, preview as vitePreview } from 'vite';
 import { counterUrl } from '../src/counter.js';
 import { parseCourse } from '../src/parse.js';
 import { esc } from '../src/text.js';
-import { CONFIG, PICTURE, loadCourse, readCourse } from './course.js';
+import { CONFIG, loadCourse, readCourse } from './course.js';
+import { describe, extraFiles, shareTags, startPage, themeCss } from './pages.js';
 
 export { loadCourse, readCourse };
 
@@ -30,22 +31,9 @@ function entry(root) {
   };
 }
 
-const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-// `html:root` wins over the default colours in `:root`, also while developing, when Vite adds those later.
-const themeCss = (theme) => `html:root {\n${Object.entries(theme).map(([name, value]) => `  --${kebab(name)}: ${value};\n`).join('')}}\n`;
-
-/** What social media and chats show with a link to the course. They need full addresses. */
-function shareTags(root, { share, title }, description) {
-  if (!share) return '';
-  const tags = [['og:type', 'website'], ['og:url', share.url], ['og:title', title], ['og:description', description]];
-  if (existsSync(path.join(root, 'public', PICTURE))) {
-    tags.push(['og:image', new URL(PICTURE, share.url).href], ['og:image:width', 1200], ['og:image:height', 630], ['og:image:alt', `${title}. ${share.text}`]);
-  }
-  return `${tags.map(([name, value]) => `\n<meta property="${name}" content="${esc(value)}">`).join('')}\n<meta name="twitter:card" content="summary_large_image">`;
-}
-
 function page({ root, settings, source, course, policy, css, scripts }) {
-  const description = typeof settings.description === 'function' ? settings.description(course) : settings.description;
+  const description = describe(settings, course);
+  const { facts, list } = startPage(root, settings, course);
   const data = JSON.stringify(source).replaceAll('<', '\\u003c');
   return `<!DOCTYPE html>
 <html lang="en">
@@ -53,13 +41,13 @@ function page({ root, settings, source, course, policy, css, scripts }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">${policy ? `\n<meta http-equiv="Content-Security-Policy" content="${policy}">` : ''}
 <title>${esc(settings.title)}</title>
-<meta name="description" content="${esc(description)}">${shareTags(root, settings, description)}
+<meta name="description" content="${esc(description)}">${shareTags(root, settings, { title: settings.title, description })}${facts}
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
 ${css}${themeCss(settings.theme)}</style>
 </head>
 <body>
-<noscript><p style="padding:24px">${settings.texts.noscript}</p></noscript>
+<noscript><p style="padding:24px">${settings.texts.noscript}</p>${list}</noscript>
 <script type="application/json" id="course-data">${data}</script>
 ${scripts}
 </body>
@@ -95,10 +83,11 @@ export async function buildPage(root) {
   return page({ root, settings, source, course, policy, css, scripts: `<script>${script}</script>` });
 }
 
-/** Writes the page to dist/, with the icon and everything in public/. */
+/** Writes the page to dist/, with the icon, the pages for search engines and everything in public/. */
 export async function build(root) {
   const html = await buildPage(root);
-  const { settings } = await loadCourse(root);
+  const { settings, course } = await loadCourse(root);
+  const extra = extraFiles(root, settings, course);
   const dist = path.join(root, 'dist');
   rmSync(dist, { recursive: true, force: true });
   mkdirSync(dist, { recursive: true });
@@ -106,6 +95,10 @@ export async function build(root) {
   writeFileSync(path.join(dist, 'favicon.svg'), settings.favicon);
   writeFileSync(path.join(dist, '.nojekyll'), ''); // tells GitHub Pages to publish the files as they are
   writeFileSync(path.join(dist, 'index.html'), html);
+  for (const [name, text] of extra) {
+    mkdirSync(path.dirname(path.join(dist, name)), { recursive: true });
+    writeFileSync(path.join(dist, name), text);
+  }
   return { file: path.join(dist, 'index.html'), size: Buffer.byteLength(html) };
 }
 
@@ -132,7 +125,8 @@ export async function dev(folder, { port = 5173, logLevel = 'info' } = {}) {
         });
         middlewares.use(async (req, res, next) => {
           const url = req.url.split('?')[0];
-          if (url !== '/' && url !== '/index.html' && url !== '/favicon.svg') return next();
+          const extra = /^\/[^/@]+\/$|^\/sitemap\.xml$/.test(url); // perhaps one of the files that `pages` adds
+          if (url !== '/' && url !== '/index.html' && url !== '/favicon.svg' && !extra) return next();
           try {
             const { default: settings } = await ssrLoadModule(`/${CONFIG}`);
             res.setHeader('Cache-Control', 'no-store');
@@ -140,9 +134,17 @@ export async function dev(folder, { port = 5173, logLevel = 'info' } = {}) {
               res.setHeader('Content-Type', 'image/svg+xml');
               return res.end(settings.favicon);
             }
-            failed = false;
+            if (extra && !settings.pages) return next();
             const source = readCourse(root, settings);
             const course = parseCourse(source, settings.addToLesson); // shows a mistake in a lesson here, not as an empty page
+            const files = extraFiles(root, settings, course);
+            if (extra) {
+              const text = files.get(decodeURIComponent(url.slice(1)).replace(/\/$/, '/index.html'));
+              if (text === undefined) return next();
+              res.setHeader('Content-Type', url.endsWith('.xml') ? 'text/xml' : 'text/html; charset=utf-8');
+              return res.end(text);
+            }
+            failed = false;
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             return res.end(page({
               root, settings, source, course, css: '', policy: devPolicy(settings),
