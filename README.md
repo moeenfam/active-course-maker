@@ -13,8 +13,11 @@ mkdir my-course
 cd my-course
 npm init -y
 npm pkg set type=module
+echo "allow-git=root" > .npmrc
 npm install github:moeenfam/active-course-maker
 ```
+
+The `.npmrc` file lets npm 12 and newer install a package from GitHub.
 
 A course has these files:
 
